@@ -1,17 +1,20 @@
-### Work Item 1: OCR Failure Category Discovery
+Hi team,
 
-Approach:
+Indra OCR 1.2 has been released, scoring 78.9 on OmniParseBench, which is a 6% improvement over the previous version.
 
-After analysing the categories found in the previous run, I thought some OCR failure cases might have been missed. So, I updated the prompt to identify more potential failure categories and ran it again on the large dataset. The results showed no major new categories, but double-orientation was identified as one noteworthy failure case. The other categories were already covered in our previous analysis.
+This update mainly focuses on math extraction, orientation handling, and table parsing. It also introduces word-level bounding box extraction and fixes some existing extraction issues.
 
-### Work Item 2: OCR Failure Category Classification Script
+Based on my testing so far:
 
-Approach:
+- Double-layer extraction: In auto mode, Indra OCR sometimes extracted the same content twice when both text and image layers were present in a PDF. This issue appears to be resolved in the latest version.
+- Word-level bounding boxes: Word-level coordinate extraction is now supported and working reasonably well, although the coordinates are not yet 100% accurate.
+- Math extraction: Although there are improvements in math extraction, they do not provide a significant accuracy improvement for our use case.
+- Orientation handling: The orientation issues we previously faced are now handled successfully in most cases.
+- Table parsing: The latest version also shows improvements in table parsing.
 
-Based on the OCR failure discovery results, I created a two-phase category classification script. In Phase A, the script takes an image and identifies the categories that the page may belong to, along with their severity and scores. In Phase B, it checks each identified subcategory separately by sending the image and subcategory to the model, which returns a yes/no result to confirm whether that category is present.
+Takeaways:
 
-### Work Item 3: Hybrid LLM and Textract-Based Layout Ground Truth Generation
-
-Approach:
-
-We first tried using Heron predictions as a reference and asking the LLM to correct the bounding boxes, but it sometimes produced mismatches. We then tried a pure LLM-based approach, but the bounding boxes were still not accurate enough. So, we introduced Textract coordinates as a reference to help the LLM predict layout regions more accurately. The initial results look promising. I created and shared the generation toolkit with Sorna for testing, and we are planning to run it over the weekend.
+- The duplicate extraction issue in auto mode appears to be fixed.
+- Orientation handling has improved significantly for the cases tested.
+- Word-level bounding box extraction is available, but still needs some accuracy improvements.
+- Math extraction improvements do not have a significant impact on our current use case.
