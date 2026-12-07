@@ -1,7 +1,7 @@
-### 1\. Standardization of OCR Evaluation Framework
+### Work Item 1: Inventory Creation for Indra OCR Fine-Tuning Dataset
 
-Approach: Standardized the evaluation framework and pushed it to Gitea, allowing others to reuse it by cloning the repository and implementing model-specific formatter functions instead of rewriting the evaluation logic.
+Approach: Used Qwen to create an inventory of the available Parquet and PDF files by iterating through the S3 paths, identifying available Parquet files, and checking their corresponding PDF entries. Generated an inventory file covering approximately 15,000 entries.
 
-### 2\. Category-Wise Improvement Analysis for Indra OCR
+### Work Item 2: Inventory Validation
 
-Approach: Analyzed OCR errors category-wise to identify improvement areas in the new Indra OCR release and shared the analysis with Abi and Sorna.
+Approach: Validated the generated inventory by checking the correctness and availability of PDF and Parquet S3 paths and verifying whether the page counts match between the corresponding files.
