@@ -1,7 +1,7 @@
-### Work Item 1: Inventory Creation for Indra OCR Fine-Tuning Dataset
+Task 1: Rubric Analysis and LLM-Based Classification Script Development
 
-Approach: Used Qwen to create an inventory of the available Parquet and PDF files by iterating through the S3 paths, identifying available Parquet files, and checking their corresponding PDF entries. Generated an inventory file covering approximately 15,000 entries.
+Approach 1: Analysed the existing rubrics to understand their structure, evaluation criteria, and complexity factors that distinguish Easy and Hard categories. Based on the analysis, developed a classification prompt and script to automate rubric classification using an LLM.
 
-### Work Item 2: Inventory Validation
+Task 2: Classification Testing and Evaluation Using Gemma 12B
 
-Approach: Validated the generated inventory by checking the correctness and availability of PDF and Parquet S3 paths and verifying whether the page counts match between the corresponding files.
+Approach 2: Tested the developed classification script using Gemma 12B on a medium-sized dataset. Evaluated the generated labels against the expected classifications and identified inconsistencies and inaccurate labelling. Further analysis is required to understand the reasons behind the misclassifications and improve classification accuracy.
