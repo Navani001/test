@@ -1,7 +1,21 @@
-Task 1: Rubric Analysis and LLM-Based Classification Script Development
+**Overall status**
 
-Approach 1: Analysed the existing rubrics to understand their structure, evaluation criteria, and complexity factors that distinguish Easy and Hard categories. Based on the analysis, developed a classification prompt and script to automate rubric classification using an LLM.
+On track
 
-Task 2: Classification Testing and Evaluation Using Gemma 12B
+**Your daily Task and Work Items**
 
-Approach 2: Tested the developed classification script using Gemma 12B on a medium-sized dataset. Evaluated the generated labels against the expected classifications and identified inconsistencies and inaccurate labelling. Further analysis is required to understand the reasons behind the misclassifications and improve classification accuracy.
+1. Review of LiteParse and OCRia-Nano documentation to identify any missed evaluation cases.
+2. Analysis of OCRia-Nano extraction for difficult page categories.
+
+**How did you do/Approach ?**
+
+1. Went through LiteParse and OCRia-Nano documentation to identify any missed evaluation scenarios and found Preserve Small Text as a configuration worth testing.
+2. Completed analysis of OCRia-Nano extraction across all difficult page categories using high-difficulty packaged images to identify potential OCR failure cases.
+
+**Where did you work (Infra ?**
+
+11 machine
+
+**Describe your Challenges if any**
+
+No challenges
