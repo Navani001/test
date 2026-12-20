@@ -1,5 +1,13 @@
-Observations:
-Auto mode showed faster inference on the small dataset due to the availability of existing PDF text layers, reducing the need for OCR processing.
-OCR-only mode required image rasterization and OCR processing, resulting in longer inference times.
-The medium dataset contained fewer pages with existing text layers compared to the small dataset. Consequently, Auto mode required more OCR processing, resulting in increased inference time.
-The difference in inference time between the datasets highlights the impact of PDF text-layer availability on Auto mode performance.
+5.1 Initial Observations
+
+Similar to Indra OCR, OCRia Nano showed performance degradation across certain challenging document categories, particularly:
+
+- Rotated documents.
+- Handwritten documents.
+- Blurry documents.
+- Documents containing highly compact content.
+- High-difficulty pages.
+
+Although OCRia Nano showed better extraction performance than Indra OCR in certain document cases, similar challenges were observed across both OCR solutions.
+
+Based on these observations, Ocria nano is tested in different difficult categories
