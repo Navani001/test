@@ -1,21 +1,11 @@
-**Overall status**
+1. RESEARCH OBJECTIVE
 
-On track
+The primary objective of this research is to evaluate OCRia Nano as a potential alternative to AWS Textract by assessing its text extraction accuracy, numerical recognition, layout preservation, reliability, and inference performance across diverse document datasets.
 
-**Your daily Task and Work Items**
+Since Indra OCR has already been selected as the base model for the upcoming hybrid OCR architecture, this research also investigates OCRia Nano's capabilities in comparison with existing OCR solutions and its potential suitability for different document processing scenarios.
 
-1. Review of LiteParse and OCRia-Nano documentation to identify any missed evaluation cases.
-2. Analysis of OCRia-Nano extraction for difficult page categories.
+1.1 HIGH-LEVEL OVERVIEW OF MODEL:
 
-**How did you do/Approach ?**
+One line: OCRia Nano is a 32-million-parameter, CPU-oriented document processing pipeline integrated with LiteParse, combining an OCR detection and recognition stack with LayoutNet for text extraction and document layout analysis.
 
-1. Went through LiteParse and OCRia-Nano documentation to identify any missed evaluation scenarios and found Preserve Small Text as a configuration worth testing.
-2. Completed analysis of OCRia-Nano extraction across all difficult page categories using high-difficulty packaged images to identify potential OCR failure cases.
-
-**Where did you work (Infra ?**
-
-11 machine
-
-**Describe your Challenges if any**
-
-No challenges
+Detailed description: OCRia Nano operates within the LiteParse framework and uses a combination of specialized ONNX models for document processing. Its OCR pipeline consists of a text-line detector, script router, and multiple text recognizers to detect and recognize text across different writing systems. It is paired with LayoutNet to identify document elements, understand layout structure, and process tables. The pipeline is designed for CPU-based inference and combines text recognition with document layout analysis to generate structured document outputs.
