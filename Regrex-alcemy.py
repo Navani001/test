@@ -1,9 +1,7 @@
-6.10 Complexity Parameter Evaluation
+8. SUMMARY AND CONCLUSION
 
-LiteParse uses complexity parameters to identify whether a page requires OCR or normal text extraction. These predictions can be viewed using the "include_complexity" parameter.
+OCRia Nano demonstrated good text extraction performance on commonly encountered medical record pages. It also performed slightly better than Indra OCR in some difficult categories, but it could not completely handle these challenging pages.
 
-Observed findings:
+Although OCRia Nano showed potential for improving extraction accuracy, its higher inference time makes it less suitable as a base OCR engine for a hybrid system where processing speed is also important. Further evaluation is required to determine whether its performance can be improved and whether it is suitable for practical integration.
 
-- Approximately 67 pages in the small dataset and 767 pages in the medium dataset were identified as requiring OCR.
-- This helps explain why automatic processing takes more time on the medium dataset.
-- These findings also provide insights for developing a hybrid system using both OCR and normal text extraction.
+One promising possibility is to integrate OCRia Nano's line recognition with Indra OCR's text recognition. This approach may help reduce the recognition of non-text elements as text and improve extraction accuracy. However, this is currently a theoretical approach and requires implementation and testing before its effectiveness can be confirmed.
