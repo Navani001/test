@@ -1,35 +1,117 @@
-8. SUMMARY AND CONCLUSION
+"""Find regions with broken letters (no OCR, no training).
+Usage: python detect_broken_text.py page1.jpg page2.jpg ...
+"""
+import sys
+import cv2
+import numpy as np
 
-OCRia Nano demonstrated good text extraction performance on commonly encountered medical record pages. It also performed slightly better than Indra OCR in some difficult categories, but it could not completely handle these challenging pages.
+MAD_K = 3.0          # how unusual a tile must be compared with the page
+MIN_SCORES = 2       # number of scores that must be unusual
+# absolute floors: values below these are never called unusual
+FLOORS = {"fragments": 0.15, "gap": 0.10, "holes": 0.15, "ragged": 0.20}
 
-Although OCRia Nano showed potential for improving extraction accuracy, its higher inference time makes it less suitable as a base OCR engine for a hybrid system where processing speed is also important. Further evaluation is required to determine whether its performance can be improved and whether it is suitable for practical integration.
 
-One promising possibility is to integrate OCRia Nano's line recognition with Indra OCR's text recognition. This approach may help reduce the recognition of non-text elements as text and improve extraction accuracy. However, this is currently a theoretical approach and requires implementation and testing before its effectiveness can be confirmed.
+def binarize(gray):
+    gray = cv2.medianBlur(gray, 3)
+    ink = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                cv2.THRESH_BINARY_INV, 41, 12)
+    return ink
 
-                                                                                                                                                                                                                              8. STRENGTHS AND SUITABLE USE CASES OF OCRIA
 
-Similar to Indra OCR, OCRIA demonstrated good text extraction performance on commonly encountered medical record pages. It also performed slightly better than Indra OCR in some difficult categories, although it could not completely handle these challenging pages.
+def components(mask):
+    n, _, stats, cent = cv2.connectedComponentsWithStats(mask, 8)
+    return stats[1:], cent[1:]
 
-8.1 Potential for Hybrid OCR System
 
-From an accuracy perspective, OCRIA has the potential to be considered as a base OCR engine in a hybrid OCR system. Its performance on common medical record pages and its slight improvement over Indra OCR in some difficult categories make it a possible option for improving overall extraction accuracy.
+def letter_height(stats):
+    h = stats[:, cv2.CC_STAT_HEIGHT]
+    h = h[(h > 12) & (h < 200)]
+    return float(np.median(h)) if len(h) else 30.0
 
-- Performs well on commonly encountered medical record pages.
-- Performs slightly better than Indra OCR in some difficult categories.
-- Has the potential to improve extraction accuracy when used as part of a hybrid OCR system.
 
-However, its higher inference time is a major limitation. Therefore, although OCRIA shows potential from an accuracy perspective, its processing time needs to be considered before selecting it for a practical hybrid system.
+def tile_scores(tile, H):
+    stats, _ = components(tile)
+    if len(stats) < 4:
+        return None
+    ink = max(int((tile > 0).sum()), 1)
 
-8.2 Combining OCRIA Line Recognition with Indra OCR
+    # 1. fragments: share of very short blobs
+    frag = np.mean(stats[:, cv2.CC_STAT_HEIGHT] < 0.3 * H)
 
-Indra OCR sometimes recognizes non-text elements as text due to incorrect line detection and bounding boxes. OCRIA's line recognizer showed better handling of these elements.
+    # 2. gap closing: how many blobs merge after a small closing
+    closed = cv2.morphologyEx(tile, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    gap = max(0, len(stats) - len(components(closed)[0])) / len(stats)
 
-A separate pipeline combining OCRIA's line recognition with Indra OCR's text recognition could be explored.
+    # 3. tiny enclosed holes (natural holes are larger)
+    contours, hier = cv2.findContours(tile, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    tiny = 0
+    if hier is not None:
+        for c, info in zip(contours, hier[0]):
+            if info[3] >= 0 and cv2.contourArea(c) < 0.01 * H * H:
+                tiny += 1
+    holes = tiny / len(stats)
 
-This approach has the potential to:
+    # 4. raggedness: boundary pixels per ink pixel
+    edge = cv2.morphologyEx(tile, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+    ragged = int(((edge > 0) & (tile > 0)).sum()) / ink
 
-- Reduce the recognition of non-text elements as text.
-- Improve text detection and extraction accuracy.
-- Combine the strengths of both OCR systems.
+    return {"fragments": float(frag), "gap": float(gap),
+            "holes": float(holes), "ragged": float(ragged)}
 
-However, the proposed pipeline is currently theoretical and requires implementation and further testing to validate its effectiveness.
+
+def analyse(path):
+    img = cv2.imread(path)
+    if img is None:
+        raise SystemExit(f"Cannot read {path}")
+    scale = 2000 / img.shape[1]
+    img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    ink = binarize(gray)
+
+    stats, _ = components(ink)
+    H = letter_height(stats)
+    th, tw = int(3 * H), int(6 * H)
+
+    tiles = []
+    for y in range(0, max(1, ink.shape[0] - th + 1), th // 2):
+        for x in range(0, max(1, ink.shape[1] - tw + 1), tw // 2):
+            tile = ink[y:y + th, x:x + tw]
+            if not 0.02 < (tile > 0).mean() < 0.75:   # skip blank or solid areas
+                continue
+            # skip near-black areas such as toolbars: only sensor noise there
+            if np.percentile(gray[y:y + th, x:x + tw], 75) < 60:
+                continue
+            # skip low-contrast areas: screen grain, not text
+            lo, hi = np.percentile(gray[y:y + th, x:x + tw], [2, 98])
+            if hi - lo < 60:
+                continue
+            s = tile_scores(tile, H)
+            if s:
+                tiles.append(((x, y, tw, th), s))
+
+    if not tiles:
+        return img, []
+
+    limits = {}
+    for key in FLOORS:
+        v = np.array([s[key] for _, s in tiles])
+        med = np.median(v)
+        mad = np.median(np.abs(v - med))
+        limits[key] = max(FLOORS[key], med + MAD_K * mad)
+
+    bad = []
+    for box, s in tiles:
+        over = [k for k in FLOORS if s[k] > limits[k]]
+        if len(over) >= MIN_SCORES:
+            bad.append((box, over))
+    return img, bad
+
+
+if __name__ == "__main__":
+    for path in sys.argv[1:]:
+        img, bad = analyse(path)
+        for (x, y, w, h), _ in bad:
+            cv2.rectangle(img, (x, y), (x + w, y + h), (0, 0, 255), 3)
+        out = path.rsplit(".", 1)[0] + "_checked.jpg"
+        cv2.imwrite(out, img)
+        print(f"{path}: {'FLAGGED' if bad else 'ok'} ({len(bad)} tiles) -> {out}")
