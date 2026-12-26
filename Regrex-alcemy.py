@@ -13,18 +13,53 @@ MAX_ANGLE = 40     # degrees an end may deviate from the gap direction
 TRACE = 8          # pixels walked back to estimate direction
 
 
+def page_mask(gray):
+    """Keep only the white page, ignoring dark toolbars and borders."""
+    _, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    cs, _ = cv2.findContours(th, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    mask = np.zeros_like(gray)
+    cv2.drawContours(mask, [cv2.convexHull(max(cs, key=cv2.contourArea))], -1, 255, -1)
+    return cv2.erode(mask, np.ones((15, 15), np.uint8))
+
+
+def deskew(img):
+    """Rotate so that the table lines are horizontal."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 50, 150) & page_mask(gray)
+    seg = cv2.HoughLinesP(edges, 1, np.pi / 720, 100,
+                          minLineLength=gray.shape[1] // 5, maxLineGap=10)
+    if seg is None:
+        return img
+    ang = [np.degrees(np.arctan2(y2 - y1, x2 - x1)) for x1, y1, x2, y2 in seg.reshape(-1, 4)]
+    ang = [a for a in ang if abs(a) < 15]
+    if not ang:
+        return img
+    h, w = gray.shape
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), float(np.median(ang)), 1)
+    return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
+def remove_lines(bw):
+    """Erase solid, dashed and dotted table lines."""
+    joined = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, np.ones((1, 25), np.uint8))
+    joined = cv2.dilate(joined, np.ones((3, 1), np.uint8))
+    h = cv2.morphologyEx(joined, cv2.MORPH_OPEN, np.ones((1, 221), np.uint8))
+    h = cv2.dilate(h, np.ones((7, 1), np.uint8))
+    return bw & ~h
+
+
 def binarize(gray):
     gray = cv2.resize(gray, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC)
     gray = cv2.GaussianBlur(gray, (5, 5), 0)
     bw = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                cv2.THRESH_BINARY_INV, 51, 15)
-    # remove long horizontal lines (underlines), allowing a slight tilt
-    wide = cv2.dilate(bw, np.ones((5, 1), np.uint8))
-    lines = cv2.morphologyEx(wide, cv2.MORPH_OPEN, np.ones((1, 61), np.uint8))
-    bw[lines > 0] = 0
+    bw &= page_mask(gray)
+    bw = remove_lines(bw)
     # remove specks
     n, lab, stats, _ = cv2.connectedComponentsWithStats(bw)
     keep = stats[:, cv2.CC_STAT_AREA] >= 30
+    keep &= stats[:, cv2.CC_STAT_HEIGHT] <= 90 * SCALE
+    keep &= stats[:, cv2.CC_STAT_WIDTH] <= 200 * SCALE
     keep[0] = False
     return (keep[lab] * 255).astype(np.uint8)
 
@@ -92,6 +127,7 @@ def main():
     img = cv2.imread(sys.argv[1])
     if img is None:
         sys.exit("Could not read image")
+    img = deskew(img)
     bw = binarize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
     breaks = find_breaks(bw)
     out = cv2.resize(img, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC)
